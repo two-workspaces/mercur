@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
  && npm install -g bun@1.3.11
 WORKDIR /src
 # upgrade: github mercurjs/mercur
-ARG MERCUR_VERSION=2.5.0
+ARG MERCUR_VERSION=2.5.1
 RUN curl -fsSL --retry 20 --retry-delay 15 --retry-all-errors \
       "https://codeload.github.com/mercurjs/mercur/tar.gz/refs/tags/v${MERCUR_VERSION}" \
     | tar xz --strip-components=3 "mercur-${MERCUR_VERSION}/templates/basic" \
@@ -54,13 +54,9 @@ RUN cd packages/api/.medusa/server \
  && npm install --omit=dev --no-audit --no-fund \
  && mv dashboards dashboards.dist
 
-# Mercur 2.5.0 (mercurjs/mercur#1875): the repoint-inventory-item-sellers data script, which
-# Medusa runs on boot, writes to "inventory_item_seller", the link's query alias. The table
-# Medusa creates for that link is inventory_inventory_item_seller_seller, so the script fails
-# and the server never starts. Point it at the real table; fail if the alias survives.
-RUN f=packages/api/.medusa/server/node_modules/@mercurjs/core/.medusa/server/src/migration-scripts/repoint-inventory-item-sellers.js \
- && sed -i 's/"inventory_item_seller"/"inventory_inventory_item_seller_seller"/g' "$f" \
- && ! grep -q '"inventory_item_seller"' "$f"
+# (mercurjs/mercur#1875 / #1901) Mercur 2.5.1's repoint-inventory-item-sellers script now
+# resolves the real link table at runtime instead of the "inventory_item_seller" query alias,
+# so our boot-failure sed is no longer needed and has been dropped.
 
 FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends tini ca-certificates \
